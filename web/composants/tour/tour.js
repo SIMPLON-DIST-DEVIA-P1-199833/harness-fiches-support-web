@@ -8,6 +8,50 @@ export function tourConversation(question) {
   return tour;
 }
 
+export function addCall(turn, event) {
+  // One line per tool call, can be opened
+  const line = document.createElement("details");
+  line.className = "call-line";
+  // keep call id for when result arrives
+  line.dataset.id = event.id;
+
+  // Visibile part, even with tab - tool call, file name, status
+  // Shows the model data as text
+  const summary = document.createElement("summary");
+  let text = event.outil;
+  // check we have name of the request fiche
+  if (event.arguments.nom) {
+    text = text + " " + event.arguments.nom;
+  }
+  summary.textContent = text + " : En cours"
+
+  // Hidden until line is opened, args from model
+  const args = document.createElement("pre");
+  args.textContent = "Arguments: " + JSON.stringify(event.arguments);
+
+  line.append(summary, args);
+  // Each new line goes just before the answer
+  turn.querySelector(".reponse").before(line);
+}
+
+export function updateCall(turn, event) {
+    // For this turn, search for the id
+    const line = turn.querySelector(`[data-id="${event.id}"]`);
+    const summary = line.querySelector("summary");
+
+    // State written directly as text
+    if (event.statut === "execute") {
+        summary.textContent = summary.textContent.replace("En cours", "Execute");
+    } else {
+        summary.textContent = summary.textContent.replace("En cours", "Refuse");
+    }
+
+    // Hidden until line is opened
+    const result = document.createElement("pre");
+    result.textContent = "Résultat : " + event.resultat;
+    line.append(result);
+}
+
 export function afficherReponse(tour, reponse) {
   // marked convertit le Markdown en HTML, DOMPurify retire ce qui pourrait exécuter du code.
   // Sans <img>, une réponse ne peut pas faire charger une adresse externe sans clic.

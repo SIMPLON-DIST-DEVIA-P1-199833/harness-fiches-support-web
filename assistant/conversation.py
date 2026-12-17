@@ -1,5 +1,7 @@
 """Cœur de l’assistant : la conversation et la boucle des appels d’outil."""
 
+import json
+
 from assistant import client, outils
 
 CONSIGNES = """Tu es l’assistant de l’équipe support de Batifact, éditeur d’un logiciel de facturation pour artisans.
@@ -25,6 +27,17 @@ def joindre_fiche(nom, question, limites):
     return f"{question}\n\nFiche jointe {nom} :\n\n{contenu}"
 
 
+def parse_args(call):
+    """Returns the args of the call in a dict, or the raw text if its not a valid JSON"""
+    try:
+        arguments = json.loads(call.function.arguments)
+    except (json.JSONDecodeError, TypeError):
+        return call.function.arguments
+    if not isinstance(arguments, dict):
+        return call.function.arguments
+    return arguments
+
+
 def poser(question, messages, service, modele, limites, confirmer, signaler):
     """Ajoute la question aux messages, exécute les appels d’outil et produit les événements du tour.
 
@@ -36,7 +49,9 @@ def poser(question, messages, service, modele, limites, confirmer, signaler):
     while True:
         reponse = client.envoyer(service, modele, messages, outils.DEFINITIONS)
         message = reponse.choices[0].message
-        messages.append(message.model_dump(exclude_none=True))  # objet du SDK converti en dictionnaire
+        messages.append(
+            message.model_dump(exclude_none=True)
+        )  # objet du SDK converti en dictionnaire
         if not message.tool_calls:
             # yield transmet une valeur à la boucle qui lit poser, puis reprend au même endroit.
             # content vaut None sans texte : or "" donne alors ""
@@ -44,15 +59,41 @@ def poser(question, messages, service, modele, limites, confirmer, signaler):
             return
         for appel in message.tool_calls:
             # BAT-1 : émets 'appel' avec l’identifiant, le nom de l’outil et ses arguments.
+            args = parse_args(appel)
+            # Yield the call with its type, id, name and arguments
+            # Essentially the call before exec, sent back to the interface
+            yield {
+                "type": "appel",
+                "id": appel.id,
+                "outil": appel.function.name,
+                "arguments": args,
+            }
             appels += 1
             if appels > limites["appels_outil_max"]:
+                # Add refused status if we exceeded our max calls
+                status = "refuse"
                 resultat = "Non exécuté : nombre maximal d’appels d’outil atteint."
             else:
-                resultat = executer_et_signaler(appel, limites, confirmer, signaler)
+                status, resultat = executer_et_signaler(
+                    appel, limites, confirmer, signaler
+                )
             # BAT-1 : émets 'resultat' après la tentative, avec le même identifiant et son statut.
-            messages.append({"role": "tool", "tool_call_id": appel.id, "content": resultat})
+            # After execution or refusal
+            # Après l’exécution ou le refus, same id
+            yield {
+                "type": "resultat",
+                "id": appel.id,
+                "outil": appel.function.name,
+                "statut": status,
+                "resultat": resultat,
+            }
+            messages.append(
+                {"role": "tool", "tool_call_id": appel.id, "content": resultat}
+            )
         if appels > limites["appels_outil_max"]:
-            raise LimiteAtteinte(f"Question arrêtée : {limites['appels_outil_max']} appels d’outil au plus par question.")
+            raise LimiteAtteinte(
+                f"Question arrêtée : {limites['appels_outil_max']} appels d’outil au plus par question."
+            )
 
 
 def executer_et_signaler(appel, limites, confirmer, signaler):
@@ -60,7 +101,5 @@ def executer_et_signaler(appel, limites, confirmer, signaler):
     try:
         resultat = outils.executer(appel, limites, confirmer)
     except outils.AccesRefuse as refus:
-        signaler(str(refus))
-        return str(refus)
-    signaler(f"Outil {appel.function.name} exécuté.")
-    return resultat
+        return "refuse", str(refus)
+    return "execute", resultat
