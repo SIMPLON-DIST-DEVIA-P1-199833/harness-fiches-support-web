@@ -23,3 +23,5 @@ export function afficherErreur(tour, message) {
   tour.querySelector(".reponse").append(erreur);
   tour.querySelector(".message-assistant").removeAttribute("aria-busy");
 }
+
+
