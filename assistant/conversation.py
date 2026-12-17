@@ -101,7 +101,5 @@ def executer_et_signaler(appel, limites, confirmer, signaler):
     try:
         resultat = outils.executer(appel, limites, confirmer)
     except outils.AccesRefuse as refus:
-        signaler(str(refus))
         return "refuse", str(refus)
-    signaler(f"Outil {appel.function.name} exécuté.")
     return "execute", resultat
