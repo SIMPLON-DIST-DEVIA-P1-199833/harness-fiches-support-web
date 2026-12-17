@@ -1,5 +1,6 @@
 """Cœur de l’assistant : la conversation et la boucle des appels d’outil."""
 
+import json
 from assistant import client, outils
 
 CONSIGNES = """Tu es l’assistant de l’équipe support de Batifact, éditeur d’un logiciel de facturation pour artisans.
@@ -44,6 +45,12 @@ def poser(question, messages, service, modele, limites, confirmer, signaler):
             return
         for appel in message.tool_calls:
             # BAT-1 : émets 'appel' avec l’identifiant, le nom de l’outil et ses arguments.
+            yield {
+                "type": "appel",
+                "id": appel.id,
+                "outil": appel.function.name,
+                "arguments": lire_arguments(appel),
+            }
             appels += 1
             if appels > limites["appels_outil_max"]:
                 resultat = "Non exécuté : nombre maximal d’appels d’outil atteint."
@@ -64,3 +71,11 @@ def executer_et_signaler(appel, limites, confirmer, signaler):
         return str(refus)
     signaler(f"Outil {appel.function.name} exécuté.")
     return resultat
+
+
+def lire_arguments(appel):
+    """Renvoie les arguments décodés, ou le texte brut s'ils ne sont pas du JSON valide"""
+    try:
+        return json.loads(appel.function.arguments)
+    except json.JSONDecodeError:
+        return appel.function.arguments
