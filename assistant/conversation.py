@@ -44,12 +44,16 @@ def poser(question, messages, service, modele, limites, confirmer, signaler):
             return
         for appel in message.tool_calls:
             # BAT-1 : émets 'appel' avec l’identifiant, le nom de l’outil et ses arguments.
+            yield {"type": "appel", "id": appel.id, "outil": appel.function.name, "arguments": appel.function.arguments}
             appels += 1
             if appels > limites["appels_outil_max"]:
                 resultat = "Non exécuté : nombre maximal d’appels d’outil atteint."
+                statut = "refuse"
             else:
                 resultat = executer_et_signaler(appel, limites, confirmer, signaler)
+                statut = "refuse" if "refusé" in resultat.lower() else "execute"
             # BAT-1 : émets 'resultat' après la tentative, avec le même identifiant et son statut.
+            yield {"type": "resultat","id": appel.id, "outil": appel.function.name, "statut": statut, "resultat": resultat }
             messages.append({"role": "tool", "tool_call_id": appel.id, "content": resultat})
         if appels > limites["appels_outil_max"]:
             raise LimiteAtteinte(f"Question arrêtée : {limites['appels_outil_max']} appels d’outil au plus par question.")

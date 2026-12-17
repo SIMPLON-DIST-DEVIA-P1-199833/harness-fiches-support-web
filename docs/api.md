@@ -26,6 +26,8 @@ Chaque événement comporte une ligne `event:` avec son type, une ligne `data:` 
 | --- | --- | --- |
 | `reponse` | `texte` : réponse du modèle, en Markdown | Fin du tour. Le tour est ajouté à l’historique. |
 | `erreur` | `message` : explication pour la personne | Le service d’IA n’a pas répondu ou la limite d’appels d’outil est atteinte. Le tour n’est pas ajouté à l’historique. |
+| `appel` |`id` : identifiant unique de l'appel<br>`outil` : nom de l'outil appelé<br>`arguments` : objet des arguments passés|Au début de l'exécution d'un outil par l'assistant. Permet d'afficher un état "En cours".|
+| `resultat` |`id` : identifiant unique (doit correspondre à l'ID de l'appel)<br>`outil` : nom de l'outil<br>statut : "exécuté" ou "refusé"<br>`resultat` : contenu du résultat ou message d'erreur|À la fin de l'exécution d'un outil. Permet de mettre à jour l'état de l'affichage ("Exécuté" ou "Refusé")|
 
 ```text
 event: reponse

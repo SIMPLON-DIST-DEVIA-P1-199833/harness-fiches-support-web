@@ -30,6 +30,11 @@ def afficher(evenement):
     # BAT-1 : affiche le nom de l’outil à l’appel, puis son statut au résultat.
     if evenement["type"] == "reponse":
         console.print(Markdown(evenement["texte"]))
+    elif evenement["type"] == "appel":
+        console.print(f"Appel d'outil : {evenement['outil']} (Arguments : {evenement['arguments']})")
+    elif evenement["type"] == "resultat":
+        statut_str = "Exécuté" if evenement["statut"] == "execute" else "Refusé"
+        console.print(f"Résultat d'outil : {evenement['outil']} - {statut_str} : {evenement['resultat']}")
 
 
 def lancer(verifier=False):
