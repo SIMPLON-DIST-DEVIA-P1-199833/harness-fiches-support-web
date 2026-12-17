@@ -59,9 +59,9 @@ def poser(question, messages, service, modele, limites, confirmer, signaler):
                 statut, resultat = executer_et_signaler(appel, limites, confirmer, signaler)
             # BAT-1 : émets 'resultat' après la tentative, avec le même identifiant et son statut.
             yield {
-                "type": "resultat", 
-                "id": appel.id, 
-                "outil": appel.function.name, 
+                "type": "resultat",
+                "id": appel.id,
+                "outil": appel.function.name,
                 "statut" : statut,
                 "resultat" : resultat,
             }
