@@ -1,5 +1,5 @@
 """Cœur de l’assistant : la conversation et la boucle des appels d’outil."""
-
+import json
 from assistant import client, outils
 
 CONSIGNES = """Tu es l’assistant de l’équipe support de Batifact, éditeur d’un logiciel de facturation pour artisans.
@@ -44,13 +44,20 @@ def poser(question, messages, service, modele, limites, confirmer, signaler):
             return
         for appel in message.tool_calls:
             # BAT-1 : émets 'appel' avec l’identifiant, le nom de l’outil et ses arguments.
+            try:
+                arguments = json.loads(appel.function.arguments)
+            except json.JSONDecodeError:
+                arguments = appel.function.arguments
+            yield {"type": "appel", "id": appel.id, "outil": appel.function.name, "arguments": arguments}
             appels += 1
             if appels > limites["appels_outil_max"]:
+                statut = "refuse"
                 resultat = "Non exécuté : nombre maximal d’appels d’outil atteint."
             else:
-                resultat = executer_et_signaler(appel, limites, confirmer, signaler)
+                statut, resultat = executer_et_signaler(appel, limites, confirmer, signaler)
             # BAT-1 : émets 'resultat' après la tentative, avec le même identifiant et son statut.
-            messages.append({"role": "tool", "tool_call_id": appel.id, "content": resultat})
+            yield {"type": "resultat", "id": appel.id, "outil": appel.function.name, "statut": statut, "resultat": resultat}
+            messages.append({"role": "tool", "tool_call_id": appel.id,  "content": resultat})
         if appels > limites["appels_outil_max"]:
             raise LimiteAtteinte(f"Question arrêtée : {limites['appels_outil_max']} appels d’outil au plus par question.")
 
@@ -61,6 +68,6 @@ def executer_et_signaler(appel, limites, confirmer, signaler):
         resultat = outils.executer(appel, limites, confirmer)
     except outils.AccesRefuse as refus:
         signaler(str(refus))
-        return str(refus)
+        return "refuse", str(refus)
     signaler(f"Outil {appel.function.name} exécuté.")
-    return resultat
+    return "execute", resultat
