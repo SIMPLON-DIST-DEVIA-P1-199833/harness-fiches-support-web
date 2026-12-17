@@ -23,3 +23,23 @@ export function afficherErreur(tour, message) {
   tour.querySelector(".reponse").append(erreur);
   tour.querySelector(".message-assistant").removeAttribute("aria-busy");
 }
+
+export function afficherAppel(tour, evenement) {
+  const appel = document.createElement("p");
+  appel.className = "appel";
+  const fiche = JSON.parse(evenement.arguments).nom;
+  appel.textContent = `Appel de l'outil ${evenement.outil} sur la fiche ${fiche}...`;
+  tour.querySelector(".intermediaire").append(appel);
+  // Garder l'indicateur de l'assistant de message à "aria-busy": traitement en cours
+}
+
+
+export function afficherResultat(tour, message) {
+  const resultat = document.createElement("p");
+  message = `<details><summary>Résultat outil</summary>${message}</details>`;
+  resultat.className = "resultat";
+  const msg = DOMPurify.sanitize(marked.parse(message), { FORBID_TAGS: ["img"]});
+  resultat.innerHTML = msg;
+  tour.querySelector(".intermediaire").append(resultat);
+  tour.querySelector(".message-assistant").removeAttribute("aria-busy");
+}

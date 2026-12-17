@@ -11,7 +11,12 @@ DEFINITIONS = [
             "description": "Lit une fiche de procédure et renvoie son contenu Markdown.",
             "parameters": {
                 "type": "object",
-                "properties": {"nom": {"type": "string", "description": "Nom du fichier, par exemple modifier-taux-tva.md"}},
+                "properties": {
+                    "nom": {
+                        "type": "string",
+                        "description": "Nom du fichier, par exemple modifier-taux-tva.md",
+                    }
+                },
                 "required": ["nom"],
             },
         },
@@ -24,8 +29,14 @@ DEFINITIONS = [
             "parameters": {
                 "type": "object",
                 "properties": {
-                    "nom": {"type": "string", "description": "Nom du fichier, par exemple suspendre-compte.md"},
-                    "contenu": {"type": "string", "description": "Contenu Markdown complet de la fiche"},
+                    "nom": {
+                        "type": "string",
+                        "description": "Nom du fichier, par exemple suspendre-compte.md",
+                    },
+                    "contenu": {
+                        "type": "string",
+                        "description": "Contenu Markdown complet de la fiche",
+                    },
                 },
                 "required": ["nom", "contenu"],
             },
@@ -41,7 +52,10 @@ class AccesRefuse(Exception):
 def lister_fiches(limites):
     """Renvoie les noms des fiches du dossier, triés."""
     # Comme une compréhension de liste, sans crochets : sorted reçoit directement chaque nom.
-    return sorted(chemin.name for chemin in Path(limites["dossier_fiches"]).glob("*" + limites["extension"]))
+    return sorted(
+        chemin.name
+        for chemin in Path(limites["dossier_fiches"]).glob("*" + limites["extension"])
+    )
 
 
 def chemin_autorise(nom, limites):
@@ -51,7 +65,9 @@ def chemin_autorise(nom, limites):
     if not chemin.is_relative_to(dossier):
         raise AccesRefuse(f"Refusé : {nom} est hors du dossier des fiches.")
     if chemin.suffix != limites["extension"]:
-        raise AccesRefuse(f"Refusé : {nom} n’est pas un fichier {limites['extension']}.")
+        raise AccesRefuse(
+            f"Refusé : {nom} n’est pas un fichier {limites['extension']}."
+        )
     return chemin
 
 
@@ -69,13 +85,19 @@ def ecrire_fiche(nom, contenu, limites, confirmer):
     """Enregistre la fiche ; confirmer(nom) décide d’un écrasement. Lève AccesRefuse sinon."""
     chemin = chemin_autorise(nom, limites)
     if len(contenu.encode("utf-8")) > limites["taille_max_ko"] * 1024:
-        raise AccesRefuse(f"Refusé : le contenu de {nom} dépasse {limites['taille_max_ko']} Ko.")
+        raise AccesRefuse(
+            f"Refusé : le contenu de {nom} dépasse {limites['taille_max_ko']} Ko."
+        )
     try:
-        with chemin.open("x", encoding="utf-8") as fichier:  # "x" : création seulement, FileExistsError si la fiche existe
+        with chemin.open(
+            "x", encoding="utf-8"
+        ) as fichier:  # "x" : création seulement, FileExistsError si la fiche existe
             fichier.write(contenu)
     except FileExistsError:
         if not confirmer(nom):
-            raise AccesRefuse(f"Refusé : écrasement de {nom} non confirmé, la fiche est inchangée.")
+            raise AccesRefuse(
+                f"Refusé : écrasement de {nom} non confirmé, la fiche est inchangée."
+            )
         chemin.write_text(contenu, encoding="utf-8")
     return f"Fiche {nom} enregistrée."
 
@@ -90,7 +112,12 @@ def executer(appel, limites, confirmer):
         if appel.function.name == "lire_fiche":
             return lire_fiche(arguments["nom"], limites)
         if appel.function.name == "ecrire_fiche":
-            return ecrire_fiche(arguments["nom"], arguments["contenu"], limites, confirmer)
-    except (KeyError, TypeError):  # KeyError : argument absent ; TypeError : arguments qui ne sont pas un dictionnaire
+            return ecrire_fiche(
+                arguments["nom"], arguments["contenu"], limites, confirmer
+            )
+    except (
+        KeyError,
+        TypeError,
+    ):  # KeyError : argument absent ; TypeError : arguments qui ne sont pas un dictionnaire
         raise AccesRefuse(f"Refusé : arguments incomplets pour {appel.function.name}.")
     raise AccesRefuse(f"Refusé : l’outil {appel.function.name} n’existe pas.")

@@ -5,7 +5,11 @@ from rich.markdown import Markdown
 from rich.prompt import Confirm, Prompt
 
 from assistant import client, conversation, outils
-from assistant.configuration import ConfigurationInvalide, charger_configuration, charger_limites
+from assistant.configuration import (
+    ConfigurationInvalide,
+    charger_configuration,
+    charger_limites,
+)
 
 AIDE = """Pose ta question, puis valide avec Entrée.
 /joindre <fiche.md> <question> : joindre une fiche à ta question
@@ -30,6 +34,10 @@ def afficher(evenement):
     # BAT-1 : affiche le nom de l’outil à l’appel, puis son statut au résultat.
     if evenement["type"] == "reponse":
         console.print(Markdown(evenement["texte"]))
+    elif evenement["type"] == "appel":
+        console.print(Markdown(evenement["outil"]))
+    elif evenement["type"] == "resultat":
+        console.print(Markdown(evenement["resultat"]))
 
 
 def lancer(verifier=False):
@@ -38,7 +46,9 @@ def lancer(verifier=False):
         configuration = charger_configuration()
         limites = charger_limites()
         service = client.creer_client(configuration, limites)
-    except ConfigurationInvalide as erreur:  # erreur : l’exception levée ; l’afficher donne son message
+    except (
+        ConfigurationInvalide
+    ) as erreur:  # erreur : l’exception levée ; l’afficher donne son message
         console.print(f"Erreur : {erreur}")
         return 1
     if verifier:
@@ -50,7 +60,9 @@ def lancer(verifier=False):
         return 0
 
     messages = conversation.nouvelle_conversation(limites)
-    console.print(f"Assistant des fiches support, modèle {configuration['modele']}.\n{AIDE}")
+    console.print(
+        f"Assistant des fiches support, modèle {configuration['modele']}.\n{AIDE}"
+    )
     while True:
         try:
             saisie = Prompt.ask("\nToi").strip()
@@ -79,7 +91,13 @@ def lancer(verifier=False):
             signaler("Le service réfléchit…")
             # Chaque tour de boucle reprend poser là où son dernier yield l’avait arrêté.
             for evenement in conversation.poser(
-                question, messages, service, configuration["modele"], limites, confirmer, signaler
+                question,
+                messages,
+                service,
+                configuration["modele"],
+                limites,
+                confirmer,
+                signaler,
             ):
                 afficher(evenement)
         except (client.ServiceIndisponible, conversation.LimiteAtteinte) as erreur:

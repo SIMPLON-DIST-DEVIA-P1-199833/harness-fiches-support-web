@@ -87,6 +87,7 @@ h1, h2, h3, h4, h5, h6 {
     --bordure-champ: oklch(0.55 0 0);
     --focus: oklch(0.80 0 0);
     --texte-erreur: oklch(0.75 0.145 23);
+    --tool-call: oklch(85.008% 0.15492 82.69);
   }
 }
 

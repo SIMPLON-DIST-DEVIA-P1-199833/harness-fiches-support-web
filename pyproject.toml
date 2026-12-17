@@ -1,3 +1,14 @@
 [tool.pytest.ini_options]
 pythonpath = ["."]
 testpaths = ["tests"]
+
+[dependency-groups]
+dev = [
+    "fastapi==0.165.0",
+    "httpx==0.29.0",
+    "openai==3.50.0",
+    "pytest==9.2.0",
+    "python-dotenv==1.2.4",
+    "rich==15.0.0",
+    "uvicorn==0.55.0",
+]

@@ -1,6 +1,7 @@
 import pytest
 
 from assistant import client, conversation
+
 # Entre parenthèses, un import peut s’écrire sur plusieurs lignes.
 from assistant.service_simule import (
     ServiceSimule,
@@ -16,9 +17,23 @@ from assistant.service_simule import (
 def evenements(question, service, limites, messages=None, confirmer=lambda nom: False):
     """Pose la question et renvoie la liste de tous les événements produits."""
     # a if condition else b : la liste fournie, sinon une nouvelle conversation.
-    messages = messages if messages is not None else conversation.nouvelle_conversation(limites)
+    messages = (
+        messages
+        if messages is not None
+        else conversation.nouvelle_conversation(limites)
+    )
     # list() parcourt le générateur jusqu’au bout, comme le ferait une boucle for.
-    return list(conversation.poser(question, messages, service, "simule", limites, confirmer, signaler=lambda texte: None))
+    return list(
+        conversation.poser(
+            question,
+            messages,
+            service,
+            "simule",
+            limites,
+            confirmer,
+            signaler=lambda texte: None,
+        )
+    )
 
 
 def poser(question, service, limites, messages=None, confirmer=lambda nom: False):
@@ -28,7 +43,9 @@ def poser(question, service, limites, messages=None, confirmer=lambda nom: False
 
 def test_la_reponse_est_le_dernier_evenement(limites):
     service = ServiceSimule([texte("Bonjour.")])
-    assert evenements("Bonjour", service, limites) == [{"type": "reponse", "texte": "Bonjour."}]
+    assert evenements("Bonjour", service, limites) == [
+        {"type": "reponse", "texte": "Bonjour."}
+    ]
 
 
 def test_garde_l_historique(limites):

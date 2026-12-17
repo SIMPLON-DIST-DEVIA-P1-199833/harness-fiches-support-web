@@ -18,6 +18,14 @@
     justify-self: stretch;
   }
 
+  .appel {
+    min-inline-size: 0;
+    justify-self: stretch;
+    background: var(--tool-call);
+  }
+
+
+
   .texte {
     white-space: pre-wrap;
     overflow-wrap: anywhere;
