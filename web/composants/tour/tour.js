@@ -8,6 +8,20 @@ export function tourConversation(question) {
   return tour;
 }
 
+export function addCall(turn, event) {
+  // One line per tool call
+  const line = document.createElement("details");
+  line.className = "call-line";
+  line.dataset.id = event.id;
+  // What you see with tab, rest is hidden until we open it
+  const summary = document.createElement("summary");
+  // adds the name of the tool call so it's always visible
+  summary.textContent = event.outil;
+  line.append(summary);
+  // Each new line goes just before the answer
+  turn.querySelector(".reponse").before(line);
+}
+
 export function afficherReponse(tour, reponse) {
   // marked convertit le Markdown en HTML, DOMPurify retire ce qui pourrait exécuter du code.
   // Sans <img>, une réponse ne peut pas faire charger une adresse externe sans clic.
