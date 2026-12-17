@@ -58,6 +58,13 @@ def poser(question, messages, service, modele, limites, confirmer, signaler):
             else:
                 statut, resultat = executer_et_signaler(appel, limites, confirmer, signaler)
             # BAT-1 : émets 'resultat' après la tentative, avec le même identifiant et son statut.
+            yield {
+                "type": "resultat", 
+                "id": appel.id, 
+                "outil": appel.function.name, 
+                "statut" : statut,
+                "resultat" : resultat,
+            }
             messages.append({"role": "tool", "tool_call_id": appel.id, "content": resultat})
         if appels > limites["appels_outil_max"]:
             raise LimiteAtteinte(f"Question arrêtée : {limites['appels_outil_max']} appels d’outil au plus par question.")
