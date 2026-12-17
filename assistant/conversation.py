@@ -27,6 +27,17 @@ def joindre_fiche(nom, question, limites):
     return f"{question}\n\nFiche jointe {nom} :\n\n{contenu}"
 
 
+def parse_args(call):
+    """Returns the args of the call in a dict, or the raw text if its not a valid JSON"""
+    try:
+        arguments = json.loads(call.function.arguments)
+    except (json.JSONDecodeError, TypeError):
+        return call.function.arguments
+    if not isinstance(arguments, dict):
+        return call.function.arguments
+    return arguments
+
+
 def poser(question, messages, service, modele, limites, confirmer, signaler):
     """Ajoute la question aux messages, exécute les appels d’outil et produit les événements du tour.
 
