@@ -1,6 +1,14 @@
 import { listerFiches, ouvrirConversation, poserQuestion } from "./api.js";
-import { envoyerAvecEntree, remplirFiches } from "./composants/formulaire/formulaire.js";
-import { afficherErreur, afficherReponse, tourConversation } from "./composants/tour/tour.js";
+import {
+  envoyerAvecEntree,
+  remplirFiches,
+} from "./composants/formulaire/formulaire.js";
+import {
+  afficherErreur,
+  afficherReponse,
+  tourConversation,
+} from "./composants/tour/tour.js";
+import { afficherAppel, afficherResultat } from "./composants/appel/appel.js";
 
 const formulaire = document.querySelector("#formulaire");
 const question = document.querySelector("#question");
@@ -14,7 +22,9 @@ let identifiant;
 
 async function pendant(message, action) {
   const controles = [...formulaire.elements, nouvelle];
-  controles.forEach((controle) => { controle.disabled = true; });
+  controles.forEach((controle) => {
+    controle.disabled = true;
+  });
   etat.textContent = message;
   erreur.textContent = "";
   try {
@@ -23,15 +33,26 @@ async function pendant(message, action) {
     etat.textContent = "";
     erreur.textContent = echec.message;
   } finally {
-    controles.forEach((controle) => { controle.disabled = false; });
+    controles.forEach((controle) => {
+      controle.disabled = false;
+    });
   }
 }
 
 // BAT-1 : ajoute une ligne à 'appel', puis retrouve-la par son identifiant à 'resultat'.
+
 // BAT-2 : à 'confirmation', affiche les choix puis attends la réponse du serveur pour ajouter le résultat au fil.
 function suivreEvenement(tour, evenement) {
   switch (evenement.type) {
+    case "appel":
+      const appel = afficherAppel(evenement);
+      tour.querySelector(".reponse").before(appel);
+      break;
+    case "resultat":
+      afficherResultat(evenement);
+      break;
     case "reponse":
+      
       afficherReponse(tour, evenement.texte);
       break;
     case "erreur":
@@ -75,20 +96,31 @@ formulaire.addEventListener("submit", async (evenement) => {
     try {
       if (!identifiant) ({ id: identifiant } = await ouvrirConversation());
       // for await attend chaque événement du flux, dans l’ordre d’envoi par le serveur.
-      for await (const evenement of poserQuestion(identifiant, saisie, fiche.value)) {
+      for await (const evenement of poserQuestion(
+        identifiant,
+        saisie,
+        fiche.value,
+      )) {
         recu = true;
         suivreEvenement(tour, evenement);
-        if (evenement.type === "reponse" || evenement.type === "erreur") fin = evenement;
+        if (evenement.type === "reponse" || evenement.type === "erreur")
+          fin = evenement;
         fil.scrollTop = fil.scrollHeight;
       }
     } catch (echec) {
       // Refus avant le flux : le tour disparaît, la question reste dans la zone de saisie.
+      console.error(echec);
+
       if (!recu) {
         tour.remove();
         throw echec;
       }
     }
-    if (!fin) afficherErreur(tour, "La connexion a été interrompue avant la fin du tour.");
+    if (!fin)
+      afficherErreur(
+        tour,
+        "La connexion a été interrompue avant la fin du tour.",
+      );
     if (fin?.type === "reponse") formulaire.reset();
     fil.scrollTop = fil.scrollHeight;
     try {
