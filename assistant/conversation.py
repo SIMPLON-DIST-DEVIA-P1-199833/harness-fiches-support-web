@@ -46,16 +46,17 @@ def poser(question, messages, service, modele, limites, confirmer, signaler):
         for appel in message.tool_calls:
             # BAT-1 : émets 'appel' avec l’identifiant, le nom de l’outil et ses arguments.
             yield {
-                "type": "appel",
-                "id": appel.id,
-                "outil": appel.function.name,
+                "type": "appel", 
+                "id": appel.id, 
+                "outil": appel.function.name, 
                 "arguments": lire_arguments(appel),
             }
             appels += 1
             if appels > limites["appels_outil_max"]:
+                statut = "refuse"
                 resultat = "Non exécuté : nombre maximal d’appels d’outil atteint."
             else:
-                resultat = executer_et_signaler(appel, limites, confirmer, signaler)
+                statut, resultat = executer_et_signaler(appel, limites, confirmer, signaler)
             # BAT-1 : émets 'resultat' après la tentative, avec le même identifiant et son statut.
             messages.append({"role": "tool", "tool_call_id": appel.id, "content": resultat})
         if appels > limites["appels_outil_max"]:
@@ -63,14 +64,15 @@ def poser(question, messages, service, modele, limites, confirmer, signaler):
 
 
 def executer_et_signaler(appel, limites, confirmer, signaler):
-    """Exécute un appel d’outil, signale l’opération à l’utilisateur et renvoie le résultat pour le modèle."""
+    """Exécute un appel d’outil, signale l’opération à l’utilisateur et renvoie (statut, texte).
+    Le statut vaut "execute" ou "refuse". Le texte est destiné au modèle."""
     try:
         resultat = outils.executer(appel, limites, confirmer)
     except outils.AccesRefuse as refus:
         signaler(str(refus))
-        return str(refus)
+        return "refuse", str(refus)
     signaler(f"Outil {appel.function.name} exécuté.")
-    return resultat
+    return "execute", resultat
 
 
 def lire_arguments(appel):
