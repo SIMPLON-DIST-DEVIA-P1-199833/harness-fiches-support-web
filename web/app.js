@@ -1,6 +1,6 @@
 import { listerFiches, ouvrirConversation, poserQuestion } from "./api.js";
 import { envoyerAvecEntree, remplirFiches } from "./composants/formulaire/formulaire.js";
-import { afficherErreur, afficherReponse, tourConversation } from "./composants/tour/tour.js";
+import { afficherErreur, afficherReponse, ajouterAppel, completerAppel, tourConversation } from "./composants/tour/tour.js";
 
 const formulaire = document.querySelector("#formulaire");
 const question = document.querySelector("#question");
@@ -31,8 +31,14 @@ async function pendant(message, action) {
 // BAT-2 : à 'confirmation', affiche les choix puis attends la réponse du serveur pour ajouter le résultat au fil.
 function suivreEvenement(tour, evenement) {
   switch (evenement.type) {
+    case "appel":
+      ajouterAppel(tour, evenement);
+      break;
     case "reponse":
       afficherReponse(tour, evenement.texte);
+      break;
+    case "resultat":
+      completerAppel(tour, evenement);
       break;
     case "erreur":
       afficherErreur(tour, evenement.message);

@@ -24,8 +24,12 @@ Chaque événement comporte une ligne `event:` avec son type, une ligne `data:` 
 
 | Type | Données | Quand |
 | --- | --- | --- |
+| `appel` | `id`, `outil`, `arguments` : le modèle demande un outil. `arguments` est un objet, ou le texte brut s’il n’est pas du JSON valide | Avant l’exécution de l’outil. |
+| `resultat` | `id`, `outil`, `statut` (`execute` ou `refuse`), `resultat` : texte renvoyé au modèle | Après l’exécution ou le refus. `id` est celui de l’`appel` correspondant. |
 | `reponse` | `texte` : réponse du modèle, en Markdown | Fin du tour. Le tour est ajouté à l’historique. |
 | `erreur` | `message` : explication pour la personne | Le service d’IA n’a pas répondu ou la limite d’appels d’outil est atteinte. Le tour n’est pas ajouté à l’historique. |
+
+Un tour peut contenir plusieurs paires `appel` / `resultat`, dans l’ordre de la boucle, avant `reponse` ou `erreur`. Une fiche jointe depuis le formulaire n’est pas un appel d’outil : elle ne produit pas ces événements. Aucun événement ne transmet la configuration du service ni la clé.
 
 ```text
 event: reponse
