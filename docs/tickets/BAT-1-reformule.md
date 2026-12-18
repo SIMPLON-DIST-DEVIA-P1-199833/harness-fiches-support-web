@@ -42,6 +42,30 @@ Les exemples utilisent le service simulé.
 | 5 | Clavier (WCAG 2.1.1) | Un appel est affiché dans le fil | Elle navigue avec Tab, puis déplie le détail | Le focus est visible sur la ligne, et le détail (arguments et résultat) s'ouvre sans souris avec seulement le clavier |
 | 6 | Sans couleur (WCAG 1.4.1) | Des lignes « Exécuté » et « Refusé » sont dans le fil | Elle les lit avec les couleurs désactivées (par exemple, page en niveaux de gris) | Elle reconnaît chaque état grâce au texte écrit sur la ligne |
 
+## Trajet de l'événement `appel`
+
+```mermaid
+sequenceDiagram
+    participant M as Modèle
+    participant P as poser (conversation.py)
+    participant S as suivre_tour et format_sse (web.py)
+    participant A as lireEvenements (api.js)
+    participant U as suivreEvenement (app.js)
+    participant T as afficherAppel (tour.js)
+    M-->>P: demande l'outil lire_fiche
+    Note over P: yield appel avec id, outil, arguments
+    P-->>S: événement appel
+    Note over P: l'outil est exécuté après le yield
+    S-->>A: event appel, data JSON, ligne vide
+    A-->>U: objet appel décodé
+    U->>T: case appel
+    Note over T: ajoute la ligne En cours
+    P-->>S: yield resultat avec le même id
+    S-->>A: event resultat
+    A-->>U: objet resultat décodé
+    Note over U: afficherResultat retrouve la ligne par son id
+```
+
 ## Essais complémentaires (tests automatiques)
 
 - `invalide` : une ligne passe à « Refusé » et son détail montre les arguments mal formés.
