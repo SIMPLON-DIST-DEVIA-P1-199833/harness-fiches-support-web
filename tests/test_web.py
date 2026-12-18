@@ -78,6 +78,15 @@ def test_lecture_et_reponse_en_flux(navigateur):
     assert "Modifier le taux de TVA" in evenements[-1]["texte"]
 
 
+def test_le_flux_envoie_appel_puis_resultat_puis_reponse(navigateur):
+    route = nouvelle_conversation(navigateur)
+    evenements = demander(navigateur, route, "lis modifier-taux-tva.md")
+    assert [e["type"] for e in evenements] == ["appel", "resultat", "reponse"]
+    appel, resultat = evenements[0], evenements[1]
+    assert resultat["id"] == appel["id"]
+    assert resultat["statut"] == "execute"
+
+
 def test_joindre_une_fiche(navigateur, monkeypatch):
     preparer = conversation.poser
     questions = []

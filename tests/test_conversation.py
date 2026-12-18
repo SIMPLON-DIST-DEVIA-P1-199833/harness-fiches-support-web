@@ -54,3 +54,22 @@ def test_la_question_s_arrete_apres_le_nombre_maximal_d_appels(limites):
         poser("Boucle", service, limites, messages)
     assert len(service.requetes) == 4
     assert messages[-1]["role"] == "tool"
+
+
+def test_un_appel_execute_produit_appel_puis_resultat_puis_reponse(limites):
+    service = ServiceSimule([appel_outil("lire_fiche", nom="modifier-taux-tva.md"), texte("Voilà.")])
+    produits = evenements("lis modifier-taux-tva.md", service, limites)
+    assert [e["type"] for e in produits] == ["appel", "resultat", "reponse"]
+    appel, resultat = produits[0], produits[1]
+    assert resultat["id"] == appel["id"]
+    assert resultat["statut"] == "execute"
+    assert appel["outil"] == "lire_fiche"
+
+def test_un_appel_refuse_produit_appel_puis_resultat_refuse_puis_reponse(limites):
+    service = ServiceSimule([appel_outil("lire_fiche", nom="fiche-absente.md"), texte("Voilà.")])
+    produits = evenements("lis fiche-absente.md", service, limites)
+    assert [e["type"] for e in produits] == ["appel", "resultat", "reponse"]
+    appel, resultat = produits[0], produits[1]
+    assert resultat["id"] == appel["id"]
+    assert resultat["statut"] == "refuse"
+    assert "fiche-absente.md" in resultat["resultat"]
