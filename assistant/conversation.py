@@ -56,7 +56,7 @@ def poser(question, messages, service, modele, limites, confirmer, signaler):
                 statut = "refuse"
                 resultat = "Non exécuté : nombre maximal d’appels d’outil atteint."
             else:
-                statut, resultat = executer_et_signaler(appel, limites, confirmer, signaler)
+                statut, resultat = executer(appel, limites, confirmer)
             # BAT-1 : émets 'resultat' après la tentative, avec le même identifiant et son statut.
             yield {
                 "type": "resultat",
@@ -70,15 +70,13 @@ def poser(question, messages, service, modele, limites, confirmer, signaler):
             raise LimiteAtteinte(f"Question arrêtée : {limites['appels_outil_max']} appels d’outil au plus par question.")
 
 
-def executer_et_signaler(appel, limites, confirmer, signaler):
-    """Exécute un appel d’outil, signale l’opération à l’utilisateur et renvoie (statut, texte).
+def executer(appel, limites, confirmer):
+    """Exécute un appel d’outilet renvoie (statut, texte).
     Le statut vaut "execute" ou "refuse". Le texte est destiné au modèle."""
     try:
         resultat = outils.executer(appel, limites, confirmer)
     except outils.AccesRefuse as refus:
-        signaler(str(refus))
         return "refuse", str(refus)
-    signaler(f"Outil {appel.function.name} exécuté.")
     return "execute", resultat
 
 

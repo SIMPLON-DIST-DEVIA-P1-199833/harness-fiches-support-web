@@ -34,6 +34,8 @@ def afficher(evenement):
         console.print(f"[italic]{evenement['outil']}[/italic]")
     elif evenement["type"] == "resultat":
         console.print(f"[italic]{evenement['statut']}[/italic]")
+        if evenement["statut"] == "refuse" :
+            console.print(f"[italic]{evenement['resultat']}[/italic]")
 
 
 
