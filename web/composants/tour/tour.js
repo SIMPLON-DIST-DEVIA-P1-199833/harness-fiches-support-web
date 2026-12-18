@@ -27,19 +27,30 @@ export function afficherErreur(tour, message) {
 export function afficherAppel(tour, evenement) {
   const appel = document.createElement("p");
   appel.className = "appel";
-  const fiche = JSON.parse(evenement.arguments).nom;
-  appel.textContent = `Appel de l'outil ${evenement.outil} sur la fiche ${fiche}...`;
+  let fiche = null;
+  try {
+    fiche = JSON.parse(evenement.arguments);
+  } catch (syntaxError) {
+    afficherErreur(tour, `Appel malformé : outil: '${evenement.outil}', arguments: '${evenement.arguments}'`);
+    return;
+  }
+  
+  appel.textContent = `Appel de l'outil ${evenement.outil} sur la fiche ${fiche.nom}...`;
   tour.querySelector(".intermediaire").append(appel);
   // Garder l'indicateur de l'assistant de message à "aria-busy": traitement en cours
+  tour.querySelector(".message-assistant").removeAttribute("aria-busy");
 }
 
 
 export function afficherResultat(tour, message) {
   const resultat = document.createElement("p");
-  message = `<details><summary>Résultat outil</summary>${message}</details>`;
+  const status = message.indexOf("Refusé") == 0 ? "❌" : "✅";
+  const summary = `Résultat outil ${status}`;
+  message = `<details><summary>${summary}</summary>${message}</details>`;
   resultat.className = "resultat";
   const msg = DOMPurify.sanitize(marked.parse(message), { FORBID_TAGS: ["img"]});
   resultat.innerHTML = msg;
   tour.querySelector(".intermediaire").append(resultat);
+  // Garder l'indicateur de l'assistant de message à "aria-busy": traitement en cours
   tour.querySelector(".message-assistant").removeAttribute("aria-busy");
 }
