@@ -18,6 +18,56 @@
     justify-self: stretch;
   }
 
+  .appels {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    gap: var(--espace-2);
+  }
+
+  .appel {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--espace-2);
+    padding-block: var(--espace-1);
+  }
+
+  .appel-outil {
+    font-weight: 600;
+  }
+
+  .appel-etat {
+    color: var(--texte-secondaire);
+  }
+
+  .appel details {
+    flex-basis: 100%;
+  }
+
+  .appel summary {
+    cursor: pointer;
+    inline-size: fit-content;
+  }
+
+  .appel summary:focus-visible {
+    outline: 2px solid var(--bordure);
+    outline-offset: 2px;
+  }
+
+  .appel pre {
+    margin: 0;
+    overflow-x: auto;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    background: var(--surface-discrete);
+    border-radius: var(--rayon-controle);
+    padding: var(--espace-2);
+    font-family: var(--police-code);
+    font-size: var(--taille-mention);
+  }
+
   .texte {
     white-space: pre-wrap;
     overflow-wrap: anywhere;
@@ -78,6 +128,31 @@
 
   .erreur {
     color: var(--texte-erreur);
+  }
+
+  .confirmation {
+    margin-block-start: var(--espace-2);
+    padding: var(--espace-2) var(--espace-3);
+    border: 1px solid var(--bordure);
+    border-radius: var(--rayon-controle);
+    background: var(--surface-discrete);
+  }
+
+  .confirmation-choix {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--espace-2);
+    margin-block-start: var(--espace-2);
+  }
+
+  .confirmation-choix button:focus-visible {
+    outline: 2px solid var(--bordure);
+    outline-offset: 2px;
+  }
+
+  .decision {
+    margin-block-start: var(--espace-2);
+    font-weight: 600;
   }
 
   .attente {

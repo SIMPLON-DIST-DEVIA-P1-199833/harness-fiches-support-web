@@ -1,6 +1,6 @@
-import { listerFiches, ouvrirConversation, poserQuestion } from "./api.js";
+import { deciderProposition, listerFiches, ouvrirConversation, poserQuestion } from "./api.js";
 import { envoyerAvecEntree, remplirFiches } from "./composants/formulaire/formulaire.js";
-import { afficherErreur, afficherReponse, tourConversation } from "./composants/tour/tour.js";
+import { afficherConfirmation, afficherErreur, afficherReponse, ajouterAppel, mettreAJourAppel, tourConversation } from "./composants/tour/tour.js";
 
 const formulaire = document.querySelector("#formulaire");
 const question = document.querySelector("#question");
@@ -29,8 +29,19 @@ async function pendant(message, action) {
 
 // BAT-1 : ajoute une ligne à 'appel', puis retrouve-la par son identifiant à 'resultat'.
 // BAT-2 : à 'confirmation', affiche les choix puis attends la réponse du serveur pour ajouter le résultat au fil.
-function suivreEvenement(tour, evenement) {
-  switch (evenement.type) {
+function suivreEvenement(tour, evenement) 
+{
+  switch (evenement.type) 
+  {
+    case "appel":
+      ajouterAppel(tour, evenement);       // ligne « En cours » + data-id
+      break;
+    case "resultat":
+      mettreAJourAppel(tour, evenement);   // retrouve la ligne par id, état + détail
+      break;
+    case "confirmation":
+      afficherConfirmation(tour, evenement, (decision) => deciderProposition(identifiant, evenement.id, decision));
+      break;
     case "reponse":
       afficherReponse(tour, evenement.texte);
       break;

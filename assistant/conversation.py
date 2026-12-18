@@ -1,5 +1,7 @@
 """Cœur de l’assistant : la conversation et la boucle des appels d’outil."""
 
+import json
+
 from assistant import client, outils
 
 CONSIGNES = """Tu es l’assistant de l’équipe support de Batifact, éditeur d’un logiciel de facturation pour artisans.
@@ -25,11 +27,21 @@ def joindre_fiche(nom, question, limites):
     return f"{question}\n\nFiche jointe {nom} :\n\n{contenu}"
 
 
+def arguments_lisibles(appel):
+    """Renvoie les arguments en objet JSON, ou leur texte brut si le JSON est invalide."""
+    try:
+        return json.loads(appel.function.arguments)
+    except json.JSONDecodeError:
+        return appel.function.arguments
+
+
 def poser(question, messages, service, modele, limites, confirmer, signaler):
     """Ajoute la question aux messages, exécute les appels d’outil et produit les événements du tour.
 
     Générateur : chaque yield transmet un événement à l’interface dès qu’il se produit.
-    Le dernier est {"type": "reponse", "texte": ...}.
+    Chaque appel d’outil produit 'appel' avant son exécution, puis 'resultat' après,
+    avec le même identifiant. Le dernier événement est
+    {"type": "reponse", "texte": ...}.
     """
     messages.append({"role": "user", "content": question})
     appels = 0
@@ -43,24 +55,36 @@ def poser(question, messages, service, modele, limites, confirmer, signaler):
             yield {"type": "reponse", "texte": message.content or ""}
             return
         for appel in message.tool_calls:
-            # BAT-1 : émets 'appel' avec l’identifiant, le nom de l’outil et ses arguments.
+            # BAT-1 : l’appel est transmis dès que la boucle le rencontre, avant son exécution.
+            yield {
+                "type": "appel",
+                "id": appel.id,
+                "outil": appel.function.name,
+                "arguments": arguments_lisibles(appel),
+            }
             appels += 1
             if appels > limites["appels_outil_max"]:
                 resultat = "Non exécuté : nombre maximal d’appels d’outil atteint."
+                statut = "refuse"
             else:
-                resultat = executer_et_signaler(appel, limites, confirmer, signaler)
-            # BAT-1 : émets 'resultat' après la tentative, avec le même identifiant et son statut.
+                resultat, statut = executer_et_signaler(appel, limites, confirmer, signaler)
+            # BAT-1 : le résultat suit l’appel, avec le même identifiant et son statut.
+            yield {
+                "type": "resultat",
+                "id": appel.id,
+                "outil": appel.function.name,
+                "statut": statut,
+                "resultat": resultat,
+            }
             messages.append({"role": "tool", "tool_call_id": appel.id, "content": resultat})
         if appels > limites["appels_outil_max"]:
             raise LimiteAtteinte(f"Question arrêtée : {limites['appels_outil_max']} appels d’outil au plus par question.")
 
 
 def executer_et_signaler(appel, limites, confirmer, signaler):
-    """Exécute un appel d’outil, signale l’opération à l’utilisateur et renvoie le résultat pour le modèle."""
+    """Exécute un appel d’outil et renvoie (texte pour le modèle, statut)."""
     try:
         resultat = outils.executer(appel, limites, confirmer)
     except outils.AccesRefuse as refus:
-        signaler(str(refus))
-        return str(refus)
-    signaler(f"Outil {appel.function.name} exécuté.")
-    return resultat
+        return str(refus), "refuse"
+    return resultat, "execute"

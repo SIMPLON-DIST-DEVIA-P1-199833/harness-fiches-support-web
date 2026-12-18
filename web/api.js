@@ -36,6 +36,15 @@ async function* lireEvenements(reponse) {
   }
 }
 
+// BAT-2 : envoie la décision (ecraser/garder) pour une proposition, sans rappeler le modèle.
+export function deciderProposition(conversation, proposition, decision) {
+  return appeler(`/api/conversations/${encodeURIComponent(conversation)}/propositions/${encodeURIComponent(proposition)}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ decision }),
+  });
+}
+
 export async function* poserQuestion(conversation, question, fiche) {
   const reponse = await verifier(await fetch(`/api/conversations/${encodeURIComponent(conversation)}/questions`, {
     method: "POST",

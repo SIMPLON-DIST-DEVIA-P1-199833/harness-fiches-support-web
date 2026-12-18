@@ -1,8 +1,9 @@
 """Adaptateur HTTP de l’assistant des fiches support."""
 
+import hashlib
 import json
-from dataclasses import dataclass, field
 from threading import Lock
+from typing import Literal
 from uuid import UUID, uuid4
 
 from fastapi import FastAPI, HTTPException
@@ -29,14 +30,27 @@ class Question(BaseModel):
         return valeur.strip() if isinstance(valeur, str) else valeur
 
 
-@dataclass
+class Decision(BaseModel):
+    # Seules ces deux valeurs sont acceptées ; toute autre donne un 422 automatique.
+    decision: Literal["ecraser", "garder"]
+
+
 class ConversationWeb:
-    messages: list
-    verrou: Lock = field(default_factory=Lock)
+    """État d’une conversation web : ses messages, son verrou et ses propositions (BAT-2)."""
+
+    def __init__(self, messages):
+        self.messages = messages
+        self.verrou = Lock()
+        # Propositions en attente, par identifiant. Une proposition est un dictionnaire :
+        # {"id", "nom", "contenu", "empreinte", "appliquee"}. L’empreinte (SHA-256 du contenu
+        # de la fiche au moment de la proposition) servira à refuser une décision si la fiche
+        # a changé sur disque depuis.
+        self.propositions = {}
 
 
-def refuser_ecrasement(nom):
-    return False
+def empreinte_fiche(nom, limites):
+    """Renvoie l’empreinte SHA-256 du contenu actuel de la fiche."""
+    return hashlib.sha256(outils.chemin_autorise(nom, limites).read_bytes()).hexdigest()
 
 
 def ignorer_signal(texte):
@@ -72,17 +86,42 @@ def creer_application(*, configuration=None, limites=None):
         conversations[identifiant] = ConversationWeb(conversation.nouvelle_conversation(limites))
         return {"id": identifiant}
 
-    # BAT-2 : garde la proposition dans la conversation sans modifier la fiche.
+    # BAT-2 (étape 1) : enregistre la proposition dans la conversation sans modifier la fiche.
+    # Le texte renvoyé devient le résultat transmis au modèle : la décision appartient à la personne.
     def suivre_tour(session, question):
         """Transmet chaque événement du tour dès que la boucle le produit."""
+        en_attente = []
+
+        def proposer_ecrasement(nom, contenu):
+            proposition = {
+                "id": uuid4(),
+                "nom": nom,
+                "contenu": contenu,
+                "empreinte": empreinte_fiche(nom, limites),
+                "appliquee": False,
+            }
+            session.propositions[proposition["id"]] = proposition
+            en_attente.append(proposition)
+            return (
+                f"Proposition enregistrée : la fiche {nom} existe déjà et reste inchangée. "
+                "La décision d’écraser ou de garder la fiche appartient à la personne."
+            )
+
         with session.verrou:
             messages = session.messages.copy()
             try:
                 for evenement in conversation.poser(
                     question, messages, service, configuration["modele"], limites,
-                    refuser_ecrasement, ignorer_signal,
+                    proposer_ecrasement, ignorer_signal,
                 ):
                     yield format_sse(evenement)
+                    # BAT-2 : la confirmation suit le résultat de l’appel, avant la réponse.
+                    if evenement["type"] == "resultat":
+                        while en_attente:
+                            proposition = en_attente.pop(0)
+                            yield format_sse(
+                                {"type": "confirmation", "id": str(proposition["id"]), "nom": proposition["nom"]}
+                            )
             except client.ServiceIndisponible:
                 yield format_sse({"type": "erreur", "message": f"{ERREUR_SERVICE} {QUESTION_NON_ENREGISTREE}"})
                 return
@@ -109,5 +148,37 @@ def creer_application(*, configuration=None, limites=None):
         # Les erreurs détectées avant le flux gardent leur statut HTTP. Après, elles deviennent des événements.
         return StreamingResponse(suivre_tour(session, question), media_type="text/event-stream")
 
-    # BAT-2 : traite le choix dans une route POST distincte, sans rappeler le modèle.
+    # BAT-2 (étape 2) : la décision arrive par une seconde requête, sans rappeler le modèle.
+    @app.post("/api/conversations/{identifiant}/propositions/{proposition}")
+    def decider(identifiant: UUID, proposition: UUID, demande: Decision):
+        session = conversations.get(identifiant)
+        if session is None:
+            raise HTTPException(404, "Conversation introuvable. Ouvre une nouvelle conversation.")
+        with session.verrou:
+            enregistree = session.propositions.get(proposition)
+            if enregistree is None:
+                raise HTTPException(404, "Proposition introuvable dans cette conversation.")
+            if enregistree["appliquee"]:
+                raise HTTPException(409, "Cette proposition a déjà reçu une décision.")
+            nom = enregistree["nom"]
+            try:
+                empreinte_actuelle = empreinte_fiche(nom, limites)
+            except (outils.AccesRefuse, OSError):
+                empreinte_actuelle = None
+            if empreinte_actuelle != enregistree["empreinte"]:
+                raise HTTPException(409, f"La fiche {nom} a changé depuis la proposition : décision refusée.")
+            if demande.decision == "ecraser":
+                outils.chemin_autorise(nom, limites).write_text(enregistree["contenu"], encoding="utf-8")
+                resultat = f"Fiche {nom} remplacée."
+                decision_texte = "fiche remplacée"
+            else:
+                resultat = f"Fiche {nom} gardée, inchangée."
+                decision_texte = "fiche gardée, inchangée"
+            # Appliquée une seule fois, et mentionnée dans l’historique transmis au modèle ensuite.
+            enregistree["appliquee"] = True
+            session.messages.append(
+                {"role": "user", "content": f"Décision de la personne sur la proposition pour {nom} : {decision_texte}."}
+            )
+            return {"id": str(proposition), "nom": nom, "decision": demande.decision, "resultat": resultat}
+
     return app

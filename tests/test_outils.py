@@ -40,16 +40,16 @@ def test_refuse_une_fiche_trop_grande(limites):
 
 
 def test_cree_une_nouvelle_fiche_sans_confirmation(limites):
-    ecrire_fiche("nouvelle.md", "# Nouvelle\n", limites, confirmer=lambda nom: pytest.fail("confirmation demandée"))
+    ecrire_fiche("nouvelle.md", "# Nouvelle\n", limites, confirmer=lambda nom, contenu: pytest.fail("confirmation demandée"))
     assert (limites["dossier_fiches"] / "nouvelle.md").read_text(encoding="utf-8") == "# Nouvelle\n"
 
 
 def test_ecrase_une_fiche_apres_confirmation(limites):
-    ecrire_fiche("modifier-taux-tva.md", "# Remplacée\n", limites, confirmer=lambda nom: True)
+    ecrire_fiche("modifier-taux-tva.md", "# Remplacée\n", limites, confirmer=lambda nom, contenu: True)
     assert (limites["dossier_fiches"] / "modifier-taux-tva.md").read_text(encoding="utf-8") == "# Remplacée\n"
 
 
 def test_un_refus_laisse_la_fiche_intacte(limites):
     with pytest.raises(AccesRefuse):
-        ecrire_fiche("modifier-taux-tva.md", "# Remplacée\n", limites, confirmer=lambda nom: False)
+        ecrire_fiche("modifier-taux-tva.md", "# Remplacée\n", limites, confirmer=lambda nom, contenu: False)
     assert (limites["dossier_fiches"] / "modifier-taux-tva.md").read_text(encoding="utf-8") == "# Modifier le taux de TVA\n"

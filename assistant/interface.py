@@ -3,7 +3,7 @@
 from rich.console import Console
 from rich.markdown import Markdown
 from rich.prompt import Confirm, Prompt
-
+from rich.markup import escape
 from assistant import client, conversation, outils
 from assistant.configuration import ConfigurationInvalide, charger_configuration, charger_limites
 
@@ -15,7 +15,7 @@ AIDE = """Pose ta question, puis valide avec Entrée.
 console = Console()
 
 
-def confirmer(nom):
+def confirmer(nom, contenu):
     """Demande à l’utilisateur s’il accepte d’écraser la fiche."""
     return Confirm.ask(f"La fiche {nom} existe déjà. L’écraser ?", default=False)
 
@@ -25,10 +25,28 @@ def signaler(texte):
     console.print(f"[italic]{texte}[/italic]")
 
 
+def nom_fiche(arguments):
+    """Renvoie le nom de fiche contenu dans les arguments, s'il est connu."""
+    if isinstance(arguments, dict):
+        nom = arguments.get("nom")
+        return str(nom) if nom else None
+    return None
+
+
 def afficher(evenement):
     """Affiche un événement du tour de conversation."""
-    # BAT-1 : affiche le nom de l’outil à l’appel, puis son statut au résultat.
-    if evenement["type"] == "reponse":
+    type_evenement = evenement["type"]
+    if type_evenement == "appel":
+        nom = nom_fiche(evenement["arguments"])
+        detail = f" · {escape(nom)}" if nom else ""
+        console.print(f"[italic]Outil {escape(evenement['outil'])}{detail} — en cours…[/italic]")
+    elif type_evenement == "resultat":
+        resultat = escape(evenement["resultat"])
+        if evenement["statut"] == "execute":
+            console.print(f"[green]Exécuté[/green] : {resultat}")
+        else:
+            console.print(f"[red]Refusé[/red] : {resultat}")
+    elif type_evenement == "reponse":
         console.print(Markdown(evenement["texte"]))
 
 

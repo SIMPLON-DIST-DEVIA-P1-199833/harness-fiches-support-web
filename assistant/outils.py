@@ -66,19 +66,27 @@ def lire_fiche(nom, limites):
 
 
 def ecrire_fiche(nom, contenu, limites, confirmer):
-    """Enregistre la fiche ; confirmer(nom) décide d’un écrasement. Lève AccesRefuse sinon."""
+    """Enregistre la fiche ; confirmer(nom, contenu) décide d’un écrasement.
+
+    confirmer renvoie True pour écraser, False pour refuser, ou un message
+    (chaîne) quand la décision est différée : ce message devient le résultat
+    renvoyé au modèle. Lève AccesRefuse sinon.
+    """
     chemin = chemin_autorise(nom, limites)
     if len(contenu.encode("utf-8")) > limites["taille_max_ko"] * 1024:
         raise AccesRefuse(f"Refusé : le contenu de {nom} dépasse {limites['taille_max_ko']} Ko.")
     try:
-        with chemin.open("x", encoding="utf-8") as fichier:  # "x" : création seulement, FileExistsError si la fiche existe
+        with chemin.open("x", encoding="utf-8") as fichier:  # "x" : création seulement
             fichier.write(contenu)
     except FileExistsError:
-        if not confirmer(nom):
-            raise AccesRefuse(f"Refusé : écrasement de {nom} non confirmé, la fiche est inchangée.")
+        decision = confirmer(nom, contenu)
+        if decision is not True:
+            raise AccesRefuse(
+                decision if isinstance(decision, str)
+                else f"Refusé : écrasement de {nom} non confirmé, la fiche est inchangée."
+            )
         chemin.write_text(contenu, encoding="utf-8")
     return f"Fiche {nom} enregistrée."
-
 
 def executer(appel, limites, confirmer):
     """Exécute un appel d’outil du modèle et renvoie le texte de son résultat, ou lève AccesRefuse."""
