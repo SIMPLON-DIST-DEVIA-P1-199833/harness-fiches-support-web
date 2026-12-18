@@ -18,6 +18,38 @@
     justify-self: stretch;
   }
 
+  .appels:empty{
+    display: none;
+  }
+
+  .appels{
+    list-style: none;
+    padding: 0;
+    display: grid;
+    gap: var(--espace-2);
+  }
+
+  .appels > li {
+  min-inline-size: 0;
+  }
+
+  .appels pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-family: var(--police-code);
+  font-size: var(--taille-mention);
+  background: var(--surface-discrete);
+  border-radius: var(--rayon-controle);
+  padding: var(--espace-3);
+  margin-block-start: var(--espace-2);
+  }
+
+  .appels .libelle {
+  margin-block-start: var(--espace-2);
+  color: var(--texte-secondaire);
+  font-size: var(--taille-mention);
+  }
+
   .texte {
     white-space: pre-wrap;
     overflow-wrap: anywhere;

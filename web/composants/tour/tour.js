@@ -23,3 +23,30 @@ export function afficherErreur(tour, message) {
   tour.querySelector(".reponse").append(erreur);
   tour.querySelector(".message-assistant").removeAttribute("aria-busy");
 }
+
+export function afficherAppel(tour, evenement) {
+  const ligne = document.createElement("li");
+  const details = document.createElement("details");
+  const summary = document.createElement("summary");
+  ligne.dataset.id = evenement.id;
+  summary.textContent = `${evenement.outil} : en cours`;
+  const arguments_ = document.createElement("pre");
+  const titreArguments = document.createElement("p");
+  titreArguments.className = "libelle";
+  titreArguments.textContent = "Arguments";
+  arguments_.textContent = typeof evenement.arguments === "string" ? evenement.arguments : JSON.stringify(evenement.arguments, null, 2);
+  details.append(summary, titreArguments, arguments_);
+  ligne.append(details);
+  tour.querySelector(".appels").append(ligne);
+}
+
+export function afficherResultat(tour, evenement){
+  const ligne = tour.querySelector(`[data-id="${evenement.id}"]`);
+  ligne.querySelector("summary").textContent = evenement.statut === "execute" ? `${evenement.outil} : exécuté` : `${evenement.outil} : refusé`;
+  const titreSortie = document.createElement("p");
+  titreSortie.className = "libelle";
+  titreSortie.textContent = "Résultat";
+  const sortie = document.createElement("pre");
+  sortie.textContent = evenement.resultat;
+  ligne.querySelector("details").append(titreSortie, sortie);
+}
