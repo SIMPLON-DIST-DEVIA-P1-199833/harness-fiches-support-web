@@ -18,6 +18,15 @@
     justify-self: stretch;
   }
 
+  .appel {
+    min-inline-size: 0;
+    justify-self: stretch;
+    color: black;
+    background: var(--tool-call);
+  }
+
+
+
   .texte {
     white-space: pre-wrap;
     overflow-wrap: anywhere;
@@ -27,7 +36,7 @@
     overflow-wrap: anywhere;
   }
 
-  .reponse > * + * {
+  .reponse>*+* {
     margin-block-start: var(--espace-3);
   }
 
@@ -36,7 +45,7 @@
     font-size: 1.0625rem;
   }
 
-  .reponse > :first-child {
+  .reponse> :first-child {
     margin-block-start: 0;
   }
 
@@ -44,7 +53,7 @@
     padding-inline-start: var(--espace-6);
   }
 
-  .reponse li + li {
+  .reponse li+li {
     margin-block-start: var(--espace-1);
   }
 
@@ -53,7 +62,7 @@
     font-size: var(--taille-mention);
   }
 
-  .reponse :not(pre) > code {
+  .reponse :not(pre)>code {
     background: var(--surface-discrete);
     border-radius: var(--espace-1);
     padding: 0.1em 0.3em;
@@ -113,7 +122,10 @@
 }
 
 @keyframes pulsation {
-  0%, 80%, 100% {
+
+  0%,
+  80%,
+  100% {
     opacity: 0.3;
   }
 

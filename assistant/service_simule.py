@@ -75,7 +75,9 @@ def delai_depasse():
 def cle_refusee():
     """Erreur prévue : clé refusée par la passerelle."""
     requete = httpx2.Request("POST", URL_SIMULEE)
-    return openai.AuthenticationError("Clé refusée", response=httpx2.Response(401, request=requete), body=None)
+    return openai.AuthenticationError(
+        "Clé refusée", response=httpx2.Response(401, request=requete), body=None
+    )
 
 
 class ServiceSimule:
@@ -83,14 +85,19 @@ class ServiceSimule:
 
     def __init__(self, reponses=None, pause_s=None):
         self.reponses = None if reponses is None else list(reponses)
-        self.pause_s = float(os.getenv("SIMULE_PAUSE_S", "0.6")) if pause_s is None else pause_s
+        self.pause_s = (
+            float(os.getenv("SIMULE_PAUSE_S", "0.6")) if pause_s is None else pause_s
+        )
         self.requetes = []
         self.chat = SimpleNamespace(completions=SimpleNamespace(create=self._creer))
         self._appels = 0
 
     def _creer(self, model, messages, tools=None, **options):
         # Comme le SDK, accepte les messages du modèle tels que reçus, sans conversion en dictionnaire.
-        messages = [m.model_dump(exclude_none=True) if hasattr(m, "model_dump") else m for m in messages]
+        messages = [
+            m.model_dump(exclude_none=True) if hasattr(m, "model_dump") else m
+            for m in messages
+        ]
         self.requetes.append({"messages": copy.deepcopy(messages), "tools": tools})
         if self.reponses is None:
             prevue = self._selon_mots_cles(messages)
@@ -104,7 +111,9 @@ class ServiceSimule:
         return self._completion(model, messages, prevue)
 
     def _selon_mots_cles(self, messages):
-        question = next((m["content"] for m in reversed(messages) if m["role"] == "user"), "").split("\n")[0]
+        question = next(
+            (m["content"] for m in reversed(messages) if m["role"] == "user"), ""
+        ).split("\n")[0]
         mots = set(re.findall(r"\w+", question.lower()))
         dernier = messages[-1]
         fiche = re.search(r"\S+\.md\b", question)
@@ -118,7 +127,9 @@ class ServiceSimule:
         if "boucle" in mots:
             return appel_outil("lire_fiche", nom=nom)
         if dernier["role"] == "tool":
-            return texte(f"Réponse simulée, d’après le résultat de l’outil : {dernier['content'][:300]}")
+            return texte(
+                f"Réponse simulée, d’après le résultat de l’outil : {dernier['content'][:300]}"
+            )
         if "invalide" in mots:
             return appel_mal_forme("lire_fiche", '{"nom": ')
         if "inconnu" in mots:
@@ -143,11 +154,17 @@ class ServiceSimule:
             message = {"role": "assistant", "content": None, "tool_calls": [appel]}
             fin = "tool_calls"
         jetons = len(json.dumps(messages, ensure_ascii=False)) // 4
-        return ChatCompletion.model_validate({
-            "id": "simulation",
-            "object": "chat.completion",
-            "created": 0,
-            "model": model,
-            "choices": [{"index": 0, "finish_reason": fin, "message": message}],
-            "usage": {"prompt_tokens": jetons, "completion_tokens": 20, "total_tokens": jetons + 20},
-        })
+        return ChatCompletion.model_validate(
+            {
+                "id": "simulation",
+                "object": "chat.completion",
+                "created": 0,
+                "model": model,
+                "choices": [{"index": 0, "finish_reason": fin, "message": message}],
+                "usage": {
+                    "prompt_tokens": jetons,
+                    "completion_tokens": 20,
+                    "total_tokens": jetons + 20,
+                },
+            }
+        )

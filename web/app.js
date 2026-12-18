@@ -1,6 +1,6 @@
 import { listerFiches, ouvrirConversation, poserQuestion } from "./api.js";
 import { envoyerAvecEntree, remplirFiches } from "./composants/formulaire/formulaire.js";
-import { afficherErreur, afficherReponse, tourConversation } from "./composants/tour/tour.js";
+import { afficherErreur, afficherReponse, afficherAppel, afficherResultat, tourConversation } from "./composants/tour/tour.js";
 
 const formulaire = document.querySelector("#formulaire");
 const question = document.querySelector("#question");
@@ -30,6 +30,7 @@ async function pendant(message, action) {
 // BAT-1 : ajoute une ligne à 'appel', puis retrouve-la par son identifiant à 'resultat'.
 // BAT-2 : à 'confirmation', affiche les choix puis attends la réponse du serveur pour ajouter le résultat au fil.
 function suivreEvenement(tour, evenement) {
+  console.log("EVENEMENT",evenement);
   switch (evenement.type) {
     case "reponse":
       afficherReponse(tour, evenement.texte);
@@ -37,6 +38,14 @@ function suivreEvenement(tour, evenement) {
     case "erreur":
       afficherErreur(tour, evenement.message);
       break;
+    case "appel":
+      afficherAppel(tour, evenement);
+      break;
+    case "resultat":
+      afficherResultat(tour, evenement.resultat);
+      break;
+    default:
+      console.log("Evenement non reconnu qui ne sera pas affiché:", evenement)
   }
 }
 
@@ -76,6 +85,7 @@ formulaire.addEventListener("submit", async (evenement) => {
       if (!identifiant) ({ id: identifiant } = await ouvrirConversation());
       // for await attend chaque événement du flux, dans l’ordre d’envoi par le serveur.
       for await (const evenement of poserQuestion(identifiant, saisie, fiche.value)) {
+        console.log("evenement recu, type à checker:", evenement);
         recu = true;
         suivreEvenement(tour, evenement);
         if (evenement.type === "reponse" || evenement.type === "erreur") fin = evenement;

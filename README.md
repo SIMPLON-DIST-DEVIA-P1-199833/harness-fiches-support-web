@@ -54,3 +54,6 @@ python -m pytest -q
 ```
 
 Les [décisions d’architecture](docs/adr/) décrivent les choix techniques. L’[ADR 004](docs/adr/004-evenements-du-tour-en-sse.md) montre le trajet d’une question entre la WebUI, le serveur et le modèle. Commence par [BAT-1 : Montrer les appels d’outil pendant le tour](docs/tickets/BAT-1.md). Quand BAT-1 fonctionne, tu peux passer à [BAT-2 : Confirmer un écrasement depuis le navigateur](docs/tickets/BAT-2.md).
+
+## Spécifications (JD)
+Ajout effectués dans un nouveau fichier de [spécifications agiles](docs/bdd/specs.md) (1x user story, 4x critères d'acceptation, 2x critères d'accessibilité WCAG).

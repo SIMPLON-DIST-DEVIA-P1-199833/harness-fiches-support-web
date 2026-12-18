@@ -35,8 +35,11 @@ def poser(question, messages, service, modele, limites, confirmer, signaler):
     appels = 0
     while True:
         reponse = client.envoyer(service, modele, messages, outils.DEFINITIONS)
+        print("REPONSE:", reponse)
         message = reponse.choices[0].message
-        messages.append(message.model_dump(exclude_none=True))  # objet du SDK converti en dictionnaire
+        messages.append(
+            message.model_dump(exclude_none=True)
+        )  # objet du SDK converti en dictionnaire
         if not message.tool_calls:
             # yield transmet une valeur à la boucle qui lit poser, puis reprend au même endroit.
             # content vaut None sans texte : or "" donne alors ""
@@ -44,15 +47,28 @@ def poser(question, messages, service, modele, limites, confirmer, signaler):
             return
         for appel in message.tool_calls:
             # BAT-1 : émets 'appel' avec l’identifiant, le nom de l’outil et ses arguments.
+            print("APPEL:", appel)
+            yield {
+                "type": "appel",
+                "id": appel.id,
+                "outil": appel.function.name,
+                "arguments": str(appel.function.arguments),
+            }
+
             appels += 1
             if appels > limites["appels_outil_max"]:
                 resultat = "Non exécuté : nombre maximal d’appels d’outil atteint."
             else:
                 resultat = executer_et_signaler(appel, limites, confirmer, signaler)
             # BAT-1 : émets 'resultat' après la tentative, avec le même identifiant et son statut.
-            messages.append({"role": "tool", "tool_call_id": appel.id, "content": resultat})
+            yield {"type": "resultat", "id": appel.id, "resultat": resultat}
+            messages.append(
+                {"role": "tool", "tool_call_id": appel.id, "content": resultat}
+            )
         if appels > limites["appels_outil_max"]:
-            raise LimiteAtteinte(f"Question arrêtée : {limites['appels_outil_max']} appels d’outil au plus par question.")
+            raise LimiteAtteinte(
+                f"Question arrêtée : {limites['appels_outil_max']} appels d’outil au plus par question."
+            )
 
 
 def executer_et_signaler(appel, limites, confirmer, signaler):

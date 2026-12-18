@@ -15,6 +15,8 @@ def limites(tmp_path):
     limites = charger_limites()
     dossier = tmp_path / "fiches"
     dossier.mkdir()
-    (dossier / "modifier-taux-tva.md").write_text("# Modifier le taux de TVA\n", encoding="utf-8")
+    (dossier / "modifier-taux-tva.md").write_text(
+        "# Modifier le taux de TVA\n", encoding="utf-8"
+    )
     limites["dossier_fiches"] = dossier
     return limites
